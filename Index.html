@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="My Day" />
+  <title>My Summer Schedule</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0c29;
+      --card: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.11);
+      --text: #f0eaff;
+      --muted: #8a7faa;
+      --gold: #f9c200;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      background: linear-gradient(160deg, #0f0c29 0%, #302b63 55%, #1a1040 100%);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+    }
+    #header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: calc(var(--safe-top) + 18px) 20px 14px;
+      background: linear-gradient(180deg, rgba(15,12,41,0.97) 80%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    #header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 600;
+      background: linear-gradient(90deg, #f9c200, #ff6b6b, #c850c0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 2px;
+    }
+    #header .subtitle { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+    #progress-wrap { margin: 12px 0 8px; }
+    #progress-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    #progress-pct { font-weight: 700; }
+    #progress-bar-bg { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+    #progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #f9c200, #ff6b6b); border-radius: 99px; transition: width 0.5s ease; }
+    #filters {
+      display: flex; gap: 7px; overflow-x: auto; padding: 10px 20px 6px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    #filters::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; padding: 5px 14px; border-radius: 99px; font-size: 12px; font-family: 'DM Sans', sans-serif;
+      cursor: pointer; transition: all 0.2s; border: 1px solid rgba(255,255,255,0.13);
+      background: rgba(255,255,255,0.04); color: var(--muted);
+    }
+    .chip.active { border-color: var(--gold); background: rgba(249,194,0,0.13); color: var(--gold); font-weight: 600; }
+    #reset-btn {
+      display: block; margin: 4px auto 0; font-size: 12px; color: var(--muted);
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 99px; padding: 5px 16px; cursor: pointer; letter-spacing: 0.5px;
+    }
+    #timeline { padding: 12px 16px calc(var(--safe-bottom) + 60px); }
+    .block-row {
+      display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px;
+      animation: fadeUp 0.35s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .time-col { width: 58px; flex-shrink: 0; text-align: right; padding-top: 15px; font-size: 11px; color: var(--muted); font-family: monospace; }
+    .dot-col { display: flex; flex-direction: column; align-items: center; padding-top: 17px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; transition: all 0.3s; }
+    .line { width: 2px; flex: 1; min-height: 20px; background: rgba(255,255,255,0.06); margin-top: 4px; }
+    .card {
+      flex: 1; border-radius: 14px; padding: 12px 14px;
+      background: var(--card); border: 1px solid var(--border);
+      cursor: pointer; transition: opacity 0.3s, transform 0.15s;
+      -webkit-user-select: none; user-select: none;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .card:active { transform: scale(0.98); }
+    .card.done { opacity: 0.38; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-left { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+    .card-emoji { font-size: 18px; flex-shrink: 0; }
+    .card-label { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card.done .card-label { text-decoration: line-through; color: #555; }
+    .check {
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.2); display: flex; align-items: center;
+      justify-content: center; font-size: 11px; transition: all 0.25s;
+    }
+    .check.checked { background: #2E7D32; border-color: #2E7D32; }
+    .card-note { font-size: 12px; color: var(--muted); margin-top: 5px; padding-left: 27px; line-height: 1.4; }
+    .card-tag {
+      display: inline-block; margin-top: 7px; margin-left: 27px;
+      font-size: 11px; border-radius: 99px; padding: 2px 10px; letter-spacing: 0.4px;
+    }
+    #win-banner {
+      display: none; text-align: center; padding: 14px; font-size: 18px;
+      background: rgba(46,125,50,0.15); border: 1px solid rgba(46,125,50,0.3);
+      border-radius: 14px; margin: 0 16px 12px;
+    }
+    #modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      z-index: 200; align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    #modal-overlay.open { display: flex; }
+    #modal {
+      background: #1e1a3a; border-radius: 20px 20px 0 0; padding: 24px 20px calc(var(--safe-bottom) + 24px);
+      width: 100%; max-width: 500px; animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    #modal h3 { font-family: 'Playfair Display', serif; font-size: 18px; margin-bottom: 16px; }
+    #modal input {
+      width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px; padding: 12px 14px; color: #fff; font-size: 15px; font-family: 'DM Sans', sans-serif;
+      outline: none; margin-bottom: 14px;
+    }
+    #modal input:focus { border-color: var(--gold); }
+    #modal-save {
+      width: 100%; padding: 13px; background: var(--gold); border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer; color: #000; font-family: 'DM Sans', sans-serif;
+    }
+    #modal-cancel {
+      width: 100%; padding: 11px; background: transparent; border: none;
+      font-size: 14px; color: var(--muted); cursor: pointer; margin-top: 8px; font-family: 'DM Sans', sans-serif;
+    }
+  </style>
+</head>
+<body>
+<div id="header">
+  <div class="subtitle">Your Summer</div>
+  <h1>Daily Schedule</h1>
+  <div id="progress-wrap">
+    <div id="progress-row">
+      <span id="progress-label">0 of 16 done</span>
+      <span id="progress-pct" style="color:#E91E63">0%</span>
+    </div>
+    <div id="progress-bar-bg"><div id="progress-bar"></div></div>
+  </div>
+  <button id="reset-btn" onclick="resetDay()">↺ Reset Day</button>
+</div>
+<div id="filters">
+  <div class="chip active" onclick="setFilter('all',this)">All</div>
+  <div class="chip" onclick="setFilter('health',this)">Health</div>
+  <div class="chip" onclick="setFilter('productivity',this)">Focus</div>
+  <div class="chip" onclick="setFilter('fitness',this)">Fitness</div>
+  <div class="chip" onclick="setFilter('personal',this)">Personal</div>
+  <div class="chip" onclick="setFilter('sleep',this)">Sleep</div>
+</div>
+<div id="win-banner">🎉 Day complete! Amazing work!</div>
+<div id="timeline"></div>
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal">
+    <h3>Rename Block</h3>
+    <input id="modal-input" type="text" placeholder="Block name..." />
+    <button id="modal-save" onclick="saveModal()">Save</button>
+    <button id="modal-cancel" onclick="closeModalDirect()">Cancel</button>
+  </div>
+</div>
+<script>
+const STORAGE_KEY = 'summer_schedule_v1';
+const DONE_KEY = 'summer_done_v1';
+const defaults = [
+  { id:1,  time:"8:00 AM",  label:"Wake Up & Morning Routine", emoji:"☀️", cat:"health",       dur:30,  note:"Wash up, get dressed, drink water" },
+  { id:2,  time:"8:30 AM",  label:"Breakfast",                  emoji:"🍳", cat:"health",       dur:30,  note:"Eat something real — no phone yet!" },
+  { id:3,  time:"9:00 AM",  label:"Deep Focus Block",           emoji:"🧠", cat:"productivity", dur:90,  note:"Read, learn something new, or work on a project" },
+  { id:4,  time:"10:30 AM", label:"Exercise",                   emoji:"🏃", cat:"fitness",      dur:45,  note:"Walk, workout, bike, swim — your choice" },
+  { id:5,  time:"11:15 AM", label:"Free Time / Hobbies",        emoji:"🎮", cat:"personal",     dur:60,  note:"Do whatever you enjoy — guilt-free!" },
+  { id:6,  time:"12:15 PM", label:"Lunch",                      emoji:"🥗", cat:"health",       dur:30,  note:"Step away from screens to eat" },
+  { id:7,  time:"12:45 PM", label:"Creative Block",             emoji:"🎨", cat:"productivity", dur:60,  note:"Draw, write, make music, code — anything creative" },
+  { id:8,  time:"1:45 PM",  label:"Social Time",                emoji:"👫", cat:"personal",     dur:90,  note:"Hang out with friends or family" },
+  { id:9,  time:"3:15 PM",  label:"Outdoor Break",              emoji:"🌿", cat:"fitness",      dur:30,  note:"Get some sun and fresh air" },
+  { id:10, time:"3:45 PM",  label:"Screen Time / Entertainment",emoji:"📺", cat:"personal",     dur:90,  note:"YouTube, gaming, shows — but set a timer!" },
+  { id:11, time:"5:15 PM",  label:"Wind Down Task",             emoji:"📋", cat:"productivity", dur:30,  note:"Clean your room, prep for tomorrow, journal" },
+  { id:12, time:"5:45 PM",  label:"Dinner",                     emoji:"🍽️", cat:"health",       dur:45,  note:"Eat with family if you can" },
+  { id:13, time:"6:30 PM",  label:"Chill Time",                 emoji:"🛋️", cat:"personal",     dur:90,  note:"Low-key activities, podcast, music, chatting" },
+  { id:14, time:"8:00 PM",  label:"No-Screen Wind Down",        emoji:"📖", cat:"sleep",        dur:60,  note:"Read, stretch, or journal — no screens" },
+  { id:15, time:"9:00 PM",  label:"Bedtime Routine",            emoji:"🌙", cat:"sleep",        dur:30,  note:"Brush teeth, skincare, prep for sleep" },
+  { id:16, time:"9:30 PM",  label:"Lights Out",                 emoji:"💤", cat:"sleep",        dur:0,   note:"Aim for 8–9 hours of sleep" },
+];
+const catStyle = {
+  health:       { dot:"#FF8C00", tag:"rgba(255,140,0,0.15)",    tagColor:"#FF8C00",  label:"Health" },
+  productivity: { dot:"#43A047", tag:"rgba(67,160,71,0.15)",    tagColor:"#43A047",  label:"Focus" },
+  fitness:      { dot:"#1E88E5", tag:"rgba(30,136,229,0.15)",   tagColor:"#1E88E5",  label:"Fitness" },
+  personal:     { dot:"#E91E63", tag:"rgba(233,30,99,0.15)",    tagColor:"#E91E63",  label:"Personal" },
+  sleep:        { dot:"#7E57C2", tag:"rgba(126,87,194,0.15)",   tagColor:"#7E57C2",  label:"Sleep" },
+};
+let blocks = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaults;
+let done   = JSON.parse(localStorage.getItem(DONE_KEY)    || '{}');
+let filter = 'all';
+let editingId = null;
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(blocks));
+  localStorage.setItem(DONE_KEY,    JSON.stringify(done));
+}
+function resetDay() { done = {}; save(); render(); }
+function toggle(id) { done[id] = !done[id]; save(); render(); }
+function setFilter(f, el) {
+  filter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+function openEdit(id, e) {
+  e.stopPropagation();
+  editingId = id;
+  const b = blocks.find(x => x.id === id);
+  document.getElementById('modal-input').value = b.label;
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('modal-input').focus(), 100);
+}
+function saveModal() {
+  const val = document.getElementById('modal-input').value.trim();
+  if (val && editingId) {
+    blocks = blocks.map(b => b.id === editingId ? {...b, label: val} : b);
+    save(); render();
+  }
+  closeModalDirect();
+}
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null;
+}
+document.getElementById('modal-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveModal();
+});
+function render() {
+  const filtered = filter === 'all' ? blocks : blocks.filter(b => b.cat === filter);
+  const doneCount = Object.values(done).filter(Boolean).length;
+  const total = blocks.length;
+  const pct = Math.round(doneCount / total * 100);
+  const pctColor = pct < 30 ? '#E91E63' : pct < 70 ? '#FF8C00' : '#2E7D32';
+  document.getElementById('progress-label').textContent = `${doneCount} of ${total} done`;
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-pct').style.color = pctColor;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('win-banner').style.display = pct === 100 ? 'block' : 'none';
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  filtered.forEach((b, i) => {
+    const isDone = !!done[b.id];
+    const cs = catStyle[b.cat];
+    const row = document.createElement('div');
+    row.className = 'block-row';
+    row.style.animationDelay = (i * 0.03) + 's';
+    row.innerHTML = `
+      <div class="time-col">${b.time}</div>
+      <div class="dot-col">
+        <div class="dot" style="background:${isDone ? '#444' : cs.dot};box-shadow:${isDone ? 'none' : `0 0 7px ${cs.dot}99`}"></div>
+        ${i < filtered.length - 1 ? '<div class="line"></div>' : ''}
+      </div>
+      <div class="card${isDone ? ' done' : ''}" onclick="toggle(${b.id})">
+        <div class="card-top">
+          <div class="card-left">
+            <span class="card-emoji">${b.emoji}</span>
+            <span class="card-label">${b.label}</span>
+          </div>
+          <button onclick="openEdit(${b.id},event)" style="background:rgba(255,255,255,0.07);border:none;border-radius:7px;padding:3px 8px;cursor:pointer;font-size:11px;color:#8a7faa;flex-shrink:0">✏️</button>
+          <div class="check${isDone ? ' checked' : ''}">${isDone ? '✓' : ''}</div>
+        </div>
+        ${b.note ? `<div class="card-note">${b.note}</div>` : ''}
+        ${b.dur > 0 ? `<div class="card-tag" style="background:${cs.tag};color:${cs.tagColor}">${b.dur} min · ${cs.label}</div>` : ''}
+      </div>
+    `;
+    tl.appendChild(row);
+  });
+}
+render();
+</script>
+</body>
+</html>
